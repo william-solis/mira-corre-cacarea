@@ -59,13 +59,15 @@ Variables útiles:
 
 ## Despliegue en Render
 
-El servicio es un Web Service de Node con WebSockets. Render asigna `PORT` y `RENDER_EXTERNAL_URL`.
+El servicio publicado está en [https://mira-corre-cacarea.onrender.com](https://mira-corre-cacarea.onrender.com). El host queda en [https://mira-corre-cacarea.onrender.com/host](https://mira-corre-cacarea.onrender.com/host).
+
+Es un Web Service de Node con WebSockets. Render asigna `PORT` y `RENDER_EXTERNAL_URL`.
 
 - Build: `pnpm install --frozen-lockfile --prod=false && pnpm build`
 - Start: `pnpm start`
 - Health check: `/api/salud`
 
-La partida vive en memoria: si el servicio se reinicia o se duerme, hay que crear la sala de nuevo.
+El plan gratuito se duerme si nadie lo usa; la primera visita después puede tardar cerca de un minuto. La partida vive en memoria: si el servicio se reinicia o se duerme, hay que crear la sala de nuevo.
 
 ## Cómo se juega, en corto
 
