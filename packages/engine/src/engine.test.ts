@@ -227,6 +227,40 @@ describe("mano y rotacion", () => {
     expect(combos.some((c) => c.color === "azul" && c.animal === "oso")).toBe(true);
   });
 
+  it("cambia de estacion y no repite la combinacion anterior", () => {
+    let partida = crearPartida(1);
+    partida = registrarEquipo(partida, "Rojos", rojoLobo.identidad);
+    partida = registrarEquipo(partida, "Azules", azulOso.identidad);
+    partida = asegurarEstacion(partida, "e1", "Norte");
+    partida = asegurarEstacion(partida, "e2", "Sur");
+    partida = asegurarEstacion(partida, "e3", "Este");
+    partida = asegurarEstacion(partida, "e4", "Oeste");
+
+    const vistos = { e1: new Set<string>(), e2: new Set<string>(), e3: new Set<string>(), e4: new Set<string>() };
+    for (let n = 1; n <= 16; n += 1) {
+      partida = { ...partida, rondaNumero: n };
+      const tipo = n % 2 === 0 ? "objetivo_unico" : "simultanea";
+      const mano = generarMano(partida, tipo, 1000 + n, 100 + n * 17);
+      const claves = Object.values(mano.porEstacion).map((combo) => `${combo.color}|${combo.animal}`);
+      expect(new Set(claves).size).toBe(4);
+      if (partida.mano) {
+        for (const id of ["e1", "e2", "e3", "e4"] as const) {
+          const antes = partida.mano.porEstacion[id];
+          const ahora = mano.porEstacion[id];
+          expect(`${ahora.color}|${ahora.animal}`).not.toBe(`${antes.color}|${antes.animal}`);
+        }
+      }
+      for (const id of ["e1", "e2", "e3", "e4"] as const) {
+        const combo = mano.porEstacion[id];
+        vistos[id].add(`${combo.color}|${combo.animal}`);
+      }
+      partida = { ...partida, mano };
+    }
+    for (const id of ["e1", "e2", "e3", "e4"] as const) {
+      expect(vistos[id].size).toBeGreaterThan(3);
+    }
+  });
+
   it("rota identidades en ciclo", () => {
     const rotados = rotarIdentidades([rojoLobo, azulOso]);
     expect(rotados[0].identidad.color).toBe("azul");
