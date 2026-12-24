@@ -6,6 +6,7 @@ import { olvidarToken } from "../token";
 import { escucharSonido } from "../escuchar";
 import { Conectando } from "./Conectando";
 import { PantallaCompleta } from "../PantallaCompleta";
+import { Escena } from "../Escena";
 
 export function AppEstacion() {
   const { vista, enviar, ahora, error, estado } = useSala("estacion");
@@ -64,6 +65,8 @@ export function AppEstacion() {
 
   if (estacion.retirada) {
     return (
+      <>
+      <Escena />
       <main className="lienzo inicio">
         <PantallaCompleta />
         <div className="espera-carta">
@@ -82,6 +85,7 @@ export function AppEstacion() {
           </button>
         </div>
       </main>
+      </>
     );
   }
 
@@ -160,6 +164,7 @@ export function AppEstacion() {
 
   return (
     <>
+      {esperando ? <Escena /> : null}
       <PantallaCompleta />
       <main
         className={`estacion ${estacion.fase} ${estacion.feedback ?? ""} ${grande ? "grande" : ""} ${

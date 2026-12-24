@@ -1,16 +1,18 @@
 import { Link } from "react-router-dom";
 import { Animal } from "../Animal";
 import { PantallaCompleta } from "../PantallaCompleta";
+import { Escena } from "../Escena";
 
 export function AppInicio() {
   return (
+    <>
+    <Escena />
     <main className="lienzo inicio">
       <PantallaCompleta />
-      <div className="manada" aria-hidden="true">
-        <Animal id="lobo" titulo="" />
-        <Animal id="rana" titulo="" />
-        <Animal id="gallo" titulo="" />
-        <Animal id="cerdo" titulo="" />
+      <div className="manada fiesta" aria-hidden="true">
+        <img src="/fiesta/lobo.png" alt="" />
+        <img src="/fiesta/rana.png" alt="" />
+        <img src="/fiesta/gallo.png" alt="" />
       </div>
       <h1>Mira, corre y cacarea</h1>
       <p className="bajada">Elige qué pantalla es este aparato.</p>
@@ -29,5 +31,6 @@ export function AppInicio() {
         </Link>
       </div>
     </main>
+    </>
   );
 }

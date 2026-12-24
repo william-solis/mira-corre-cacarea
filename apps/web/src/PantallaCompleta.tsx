@@ -15,7 +15,7 @@ function yaInstalada() {
     || window.matchMedia("(display-mode: standalone)").matches;
 }
 
-export function PantallaCompleta() {
+export function PantallaCompleta({ enBarra = false }: { enBarra?: boolean }) {
   const [activa, setActiva] = useState(enPantallaCompleta);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -60,7 +60,7 @@ export function PantallaCompleta() {
   }
 
   return (
-    <div className="pantalla-completa">
+    <div className={enBarra ? "pantalla-completa en-barra" : "pantalla-completa"}>
       <button
         type="button"
         onPointerDown={(ev) => ev.stopPropagation()}

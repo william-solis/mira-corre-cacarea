@@ -13,15 +13,28 @@ import {
 import { useSala } from "../useSala";
 import { hexColor, nombreAnimal, nombreColor, nombreSonido } from "../nombres";
 import { Animal } from "../Animal";
-import { IconoOjo, IconoQuitar } from "../Iconos";
+import {
+  IconoBandera,
+  IconoCopiar,
+  IconoEditar,
+  IconoEstrella,
+  IconoMando,
+  IconoOjo,
+  IconoPantalla,
+  IconoQuitar,
+  IconoReloj,
+  IconoRotar,
+  IconoTrampa,
+} from "../Iconos";
 import { toqueCoincide } from "../coincide";
 import { Conectando } from "./Conectando";
 import { PantallaCompleta } from "../PantallaCompleta";
+import { Escena } from "../Escena";
 
-const DIFICULTADES: { id: Dificultad; nombre: string }[] = [
-  { id: "ninos", nombre: "Niños" },
-  { id: "adultos", nombre: "Adultos" },
-  { id: "abuelos", nombre: "Abuelos" },
+const DIFICULTADES: { id: Dificultad; nombre: string; estrellas: number }[] = [
+  { id: "ninos", nombre: "Niños", estrellas: 1 },
+  { id: "adultos", nombre: "Adultos", estrellas: 2 },
+  { id: "abuelos", nombre: "Abuelos", estrellas: 3 },
 ];
 
 export function AppHost() {
@@ -34,7 +47,19 @@ export function AppHost() {
   const [sonido, setSonido] = useState<string>(SONIDOS[0].id);
   const [equipoId, setEquipoId] = useState("");
   const [sonidoCorrecto, setSonidoCorrecto] = useState(true);
+  const [editandoId, setEditandoId] = useState("");
+  const [copiado, setCopiado] = useState("");
   const ajusteSonido = useRef(false);
+
+  async function copiar(texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(texto);
+      window.setTimeout(() => setCopiado((actual) => (actual === texto ? "" : actual)), 1600);
+    } catch {
+      setCopiado("");
+    }
+  }
 
   useEffect(() => {
     if (!host) return;
@@ -75,252 +100,363 @@ export function AppHost() {
     ? partida.estaciones.find((e) => e.id === pendiente.estacionId)
     : null;
   const pideSonido = partida.config.dificultad === "adultos";
+  const conectadas = partida.estaciones.filter((e) => e.conectada).length;
+  const puedeEmpezar = partida.equipos.length >= 2 && conectadas >= 2;
+  const estrellas = DIFICULTADES.find((d) => d.id === partida.config.dificultad)?.estrellas ?? 1;
 
   function configurar(parcial: Partial<ConfigPartida>) {
     enviar({ type: "host.configurar", config: { ...partida.config, ...parcial } });
   }
 
   return (
+    <>
+    <Escena />
     <main className="lienzo host">
-      <header className="barra">
-        <div>
+      <header className="barra-host">
+        <div className="barra-titulo">
+          <img src="/fiesta/lobo.png" alt="" />
           <h1>Host / árbitro</h1>
+          <img src="/fiesta/gallo.png" alt="" />
         </div>
-        <p className="codigo">Sala {partida.codigo}</p>
+        <div className="barra-acciones">
+          <p className="codigo">Sala: {partida.codigo}</p>
+          <button
+            type="button"
+            className="icono"
+            aria-label="Copiar código de sala"
+            title="Copiar código"
+            onClick={() => void copiar(partida.codigo)}
+          >
+            <IconoCopiar />
+          </button>
+          <PantallaCompleta enBarra />
+        </div>
       </header>
-      <PantallaCompleta />
 
       {error ? <p className="error">{error}</p> : null}
+      {copiado ? <p className="aviso copiado">Copiado</p> : null}
 
       {(partida.fase === "configuracion" || partida.fase === "lobby") && (
         <section className="rejilla-host">
-          <div>
-            <h2>Partida</h2>
-            <label>
-              Modo
-              <select
-                value={partida.config.modoRonda}
-                onChange={(e) => configurar({ modoRonda: e.target.value as ConfigPartida["modoRonda"] })}
-              >
-                <option value="simultanea">Simultánea</option>
-                <option value="objetivo_unico">Objetivo único</option>
-                <option value="hibrida">Híbrida</option>
-              </select>
-            </label>
-            <label>
-              Dificultad
-              <select
-                value={partida.config.dificultad}
-                onChange={(e) => {
-                  const dificultad = e.target.value as Dificultad;
-                  configurar({
-                    dificultad,
-                    holdActivo: dificultad === "adultos",
-                    tiempoRondaMs:
-                      dificultad === "ninos" ? 20000 : dificultad === "abuelos" ? 30000 : 15000,
+          <article className="carta">
+            <h2>
+              <IconoMando />
+              Ajustes de partida
+            </h2>
+            <div className="carta-cuerpo">
+              <label>
+                Modo
+                <select
+                  value={partida.config.modoRonda}
+                  onChange={(e) => configurar({ modoRonda: e.target.value as ConfigPartida["modoRonda"] })}
+                >
+                  <option value="simultanea">Simultánea</option>
+                  <option value="objetivo_unico">Objetivo único</option>
+                  <option value="hibrida">Híbrida</option>
+                </select>
+              </label>
+              <label>
+                Dificultad
+                <span className="campo-dificultad">
+                  <select
+                    value={partida.config.dificultad}
+                    onChange={(e) => {
+                      const dificultad = e.target.value as Dificultad;
+                      configurar({
+                        dificultad,
+                        holdActivo: dificultad === "adultos",
+                        tiempoRondaMs:
+                          dificultad === "ninos" ? 20000 : dificultad === "abuelos" ? 30000 : 15000,
+                      });
+                    }}
+                  >
+                    {DIFICULTADES.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="estrellas" aria-label={`${estrellas} de 3`}>
+                    {Array.from({ length: estrellas }, (_, i) => (
+                      <IconoEstrella key={i} />
+                    ))}
+                  </span>
+                </span>
+              </label>
+              <label>
+                Rondas
+                <span className="paso-rondas">
+                  <button
+                    type="button"
+                    aria-label="Quitar una ronda"
+                    disabled={partida.config.rondas <= 1}
+                    onClick={() => configurar({ rondas: partida.config.rondas - 1 })}
+                  >
+                    −
+                  </button>
+                  <output>{partida.config.rondas}</output>
+                  <button
+                    type="button"
+                    aria-label="Añadir una ronda"
+                    disabled={partida.config.rondas >= 21}
+                    onClick={() => configurar({ rondas: partida.config.rondas + 1 })}
+                  >
+                    +
+                  </button>
+                </span>
+              </label>
+              <div className="reglas">
+                <label className="regla">
+                  <input
+                    type="checkbox"
+                    checked={partida.config.holdActivo}
+                    onChange={(e) => configurar({ holdActivo: e.target.checked })}
+                  />
+                  <span className="pista" aria-hidden="true">
+                    <span className="bola" />
+                  </span>
+                  <IconoReloj />
+                  <span>Hold de 1 segundo</span>
+                </label>
+                <label className="regla">
+                  <input
+                    type="checkbox"
+                    checked={partida.config.trampasActivas}
+                    onChange={(e) => configurar({ trampasActivas: e.target.checked })}
+                  />
+                  <span className="pista" aria-hidden="true">
+                    <span className="bola" />
+                  </span>
+                  <IconoTrampa />
+                  <span>Trampas</span>
+                </label>
+                <label className="regla">
+                  <input
+                    type="checkbox"
+                    checked={partida.config.rotacionActiva}
+                    onChange={(e) => configurar({ rotacionActiva: e.target.checked })}
+                  />
+                  <span className="pista" aria-hidden="true">
+                    <span className="bola" />
+                  </span>
+                  <IconoRotar />
+                  <span>Rotar identidades cada 3 rondas</span>
+                </label>
+              </div>
+            </div>
+          </article>
+
+          <article className="carta">
+            <h2>
+              <IconoPantalla />
+              Unir pantallas
+            </h2>
+            <div className="carta-cuerpo unir">
+              <div className="marco-qr">
+                {qr ? <img className="qr" src={qr} alt="Código QR para unirse" /> : null}
+                <p className="escanear">Escanea para unirte</p>
+                <p className="url">{host.urls.unirse}</p>
+                <button type="button" className="copiar-enlace" onClick={() => void copiar(host.urls.unirse)}>
+                  <IconoCopiar />
+                  Copiar enlace
+                </button>
+              </div>
+              <h3>Pantallas conectadas ({conectadas})</h3>
+              {partida.estaciones.length === 0 ? (
+                <div className="vacio-sala">
+                  <img className="mascotas" src="/fiesta/mascotas.png" alt="" />
+                  <p>Escanea el QR o abre el enlace en cada pantalla.</p>
+                </div>
+              ) : (
+                <ul className="lista estaciones-lobby">
+                  {partida.estaciones.map((e) => (
+                    <li
+                      key={e.id}
+                      className={`ficha-estacion ${e.conectada ? "conectada" : "desconectada"}`}
+                    >
+                      <span
+                        className={`foco-estado ${e.conectada ? "vivo" : "dormido"}`}
+                        role="img"
+                        aria-label={e.conectada ? "conectada" : "desconectada"}
+                        title={e.conectada ? "conectada" : "desconectada"}
+                      />
+                      <input
+                        defaultValue={e.etiqueta}
+                        aria-label={`Nombre de ${e.etiqueta}`}
+                        onBlur={(ev) =>
+                          enviar({
+                            type: "host.asignar_estacion",
+                            estacionId: e.id,
+                            etiqueta: ev.target.value,
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icono"
+                        aria-label={`Mostrar ${e.etiqueta}`}
+                        title="Mostrar"
+                        onClick={() => enviar({ type: "host.identificar_estacion", estacionId: e.id })}
+                      >
+                        <IconoOjo />
+                      </button>
+                      <button
+                        type="button"
+                        className="icono peligro"
+                        aria-label={`Quitar ${e.etiqueta}`}
+                        title="Quitar"
+                        onClick={() => enviar({ type: "host.quitar_estacion", estacionId: e.id })}
+                      >
+                        <IconoQuitar />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </article>
+
+          <article className="carta">
+            <h2>
+              <IconoBandera />
+              Equipos
+            </h2>
+            <div className="carta-cuerpo">
+              <form
+                className="alta"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  if (editandoId) {
+                    enviar({ type: "host.quitar_equipo", equipoId: editandoId });
+                  }
+                  enviar({
+                    type: "host.registrar_equipo",
+                    nombre,
+                    identidad: { color, animal, sonido },
                   });
+                  setNombre("");
+                  setEditandoId("");
                 }}
               >
-                {DIFICULTADES.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Rondas
-              <input
-                type="number"
-                min={1}
-                max={21}
-                value={partida.config.rondas}
-                onChange={(e) => configurar({ rondas: Number(e.target.value) })}
-              />
-            </label>
-            <div className="reglas">
-              <label className="regla">
-                <input
-                  type="checkbox"
-                  checked={partida.config.holdActivo}
-                  onChange={(e) => configurar({ holdActivo: e.target.checked })}
-                />
-                <span className="pista" aria-hidden="true">
-                  <span className="bola" />
-                </span>
-                <span>Hold de 1 segundo</span>
-              </label>
-              <label className="regla">
-                <input
-                  type="checkbox"
-                  checked={partida.config.trampasActivas}
-                  onChange={(e) => configurar({ trampasActivas: e.target.checked })}
-                />
-                <span className="pista" aria-hidden="true">
-                  <span className="bola" />
-                </span>
-                <span>Trampas</span>
-              </label>
-              <label className="regla">
-                <input
-                  type="checkbox"
-                  checked={partida.config.rotacionActiva}
-                  onChange={(e) => configurar({ rotacionActiva: e.target.checked })}
-                />
-                <span className="pista" aria-hidden="true">
-                  <span className="bola" />
-                </span>
-                <span>Rotar identidades cada 3 rondas</span>
-              </label>
-            </div>
-          </div>
-
-          <div>
-            <h2>Unir pantallas</h2>
-            {qr ? <img className="qr" src={qr} alt="Código QR para unirse" /> : null}
-            <p className="url">{host.urls.unirse}</p>
-            {partida.estaciones.length === 0 ? (
-              <div className="vacio-sala">
-                <div className="manada" aria-hidden="true">
-                  <Animal id="perro" titulo="" />
-                  <Animal id="gato" titulo="" />
-                  <Animal id="pato" titulo="" />
+                <label>
+                  Nombre del equipo
+                  <input
+                    placeholder="Nombre del equipo…"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Color
+                  <select value={color} onChange={(e) => setColor(e.target.value)}>
+                    {COLORES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Animal
+                  <select value={animal} onChange={(e) => setAnimal(e.target.value)}>
+                    {ANIMALES.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Grito / sonido
+                  <select value={sonido} onChange={(e) => setSonido(e.target.value)}>
+                    {SONIDOS.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="alta-acciones">
+                  <button type="submit">{editandoId ? "Guardar equipo" : "+ Añadir equipo"}</button>
+                  {editandoId ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditandoId("");
+                        setNombre("");
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  ) : null}
                 </div>
-                <p>Escanea el QR o abre la URL en cada pantalla.</p>
-              </div>
-            ) : (
-              <ul className="lista estaciones-lobby">
-                {partida.estaciones.map((e) => (
-                  <li
-                    key={e.id}
-                    className={`ficha-estacion ${e.conectada ? "conectada" : "desconectada"}`}
-                  >
-                    <span
-                      className={`foco-estado ${e.conectada ? "vivo" : "dormido"}`}
-                      role="img"
-                      aria-label={e.conectada ? "conectada" : "desconectada"}
-                      title={e.conectada ? "conectada" : "desconectada"}
-                    />
-                    <input
-                      defaultValue={e.etiqueta}
-                      aria-label={`Nombre de ${e.etiqueta}`}
-                      onBlur={(ev) =>
-                        enviar({
-                          type: "host.asignar_estacion",
-                          estacionId: e.id,
-                          etiqueta: ev.target.value,
-                        })
-                      }
-                    />
+              </form>
+              <ul className="lista">
+                {partida.equipos.map((eq) => (
+                  <li key={eq.id} className="ficha-equipo">
+                    <span className="punto" style={{ background: hexColor(eq.identidad.color) }} />
+                    <Animal id={eq.identidad.animal} titulo={nombreAnimal(eq.identidad.animal)} className="mini" />
+                    <span className="nombre-equipo">
+                      {eq.nombre} · {nombreColor(eq.identidad.color)} · {nombreAnimal(eq.identidad.animal)} · {nombreSonido(eq.identidad.sonido)}
+                    </span>
                     <button
                       type="button"
                       className="icono"
-                      aria-label={`Mostrar ${e.etiqueta}`}
-                      title="Mostrar"
-                      onClick={() => enviar({ type: "host.identificar_estacion", estacionId: e.id })}
+                      aria-label={`Editar ${eq.nombre}`}
+                      title="Editar"
+                      onClick={() => {
+                        setEditandoId(eq.id);
+                        setNombre(eq.nombre);
+                        setColor(eq.identidad.color);
+                        setAnimal(eq.identidad.animal);
+                        setSonido(eq.identidad.sonido);
+                      }}
                     >
-                      <IconoOjo />
+                      <IconoEditar />
                     </button>
                     <button
                       type="button"
                       className="icono peligro"
-                      aria-label={`Quitar ${e.etiqueta}`}
+                      aria-label={`Quitar ${eq.nombre}`}
                       title="Quitar"
-                      onClick={() => enviar({ type: "host.quitar_estacion", estacionId: e.id })}
+                      onClick={() => {
+                        if (editandoId === eq.id) {
+                          setEditandoId("");
+                          setNombre("");
+                        }
+                        enviar({ type: "host.quitar_equipo", equipoId: eq.id });
+                      }}
                     >
                       <IconoQuitar />
                     </button>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-
-          <div>
-            <h2>Equipos</h2>
-            <form
-              className="alta"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                enviar({
-                  type: "host.registrar_equipo",
-                  nombre,
-                  identidad: { color, animal, sonido },
-                });
-                setNombre("");
-              }}
-            >
-              <input
-                placeholder="Nombre del equipo"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-              />
-              <select value={color} onChange={(e) => setColor(e.target.value)}>
-                {COLORES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-              <select value={animal} onChange={(e) => setAnimal(e.target.value)}>
-                {ANIMALES.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-              <select value={sonido} onChange={(e) => setSonido(e.target.value)}>
-                {SONIDOS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
-                  </option>
-                ))}
-              </select>
-              <p className="vista-equipo">
-                <span className="punto grande" style={{ background: hexColor(color) }} />
-                <Animal id={animal} titulo={nombreAnimal(animal)} className="mini" />
-                {nombreColor(color)} · {nombreAnimal(animal)} · {nombreSonido(sonido)}
-              </p>
-              <button type="submit">Añadir equipo</button>
-            </form>
-            {partida.equipos.length === 0 ? (
-              <div className="vacio-sala">
-                <div className="manada" aria-hidden="true">
-                  <Animal id="lobo" titulo="" />
-                  <Animal id="rana" titulo="" />
-                  <Animal id="gallo" titulo="" />
+              {partida.equipos.length === 0 ? (
+                <div className="vacio-sala">
+                  <div className="manada fiesta" aria-hidden="true">
+                    <img src="/fiesta/lobo.png" alt="" />
+                    <img src="/fiesta/rana.png" alt="" />
+                    <img src="/fiesta/gallo.png" alt="" />
+                  </div>
+                  <p>¡Añade al menos dos equipos para empezar!</p>
                 </div>
-                <p>Añade al menos dos equipos para empezar.</p>
-              </div>
-            ) : null}
-            <ul className="lista">
-              {partida.equipos.map((eq) => (
-                <li key={eq.id} className="ficha-equipo">
-                  <span className="punto" style={{ background: hexColor(eq.identidad.color) }} />
-                  <Animal id={eq.identidad.animal} titulo={nombreAnimal(eq.identidad.animal)} className="mini" />
-                  <span className="nombre-equipo">
-                    {eq.nombre}: {nombreColor(eq.identidad.color)} + {nombreSonido(eq.identidad.sonido)}
-                  </span>
-                  <button
-                    type="button"
-                    className="icono peligro"
-                    aria-label={`Quitar ${eq.nombre}`}
-                    title="Quitar"
-                    onClick={() => enviar({ type: "host.quitar_equipo", equipoId: eq.id })}
-                  >
-                    <IconoQuitar />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button
-              className="primario"
-              type="button"
-              onClick={() => enviar({ type: "host.iniciar_partida" })}
-            >
-              Empezar partida
-            </button>
-          </div>
+              ) : null}
+              <button
+                className="jugar"
+                type="button"
+                disabled={!puedeEmpezar}
+                onClick={() => enviar({ type: "host.iniciar_partida" })}
+              >
+                <span>¡Jugar!</span>
+                <small>
+                  {puedeEmpezar
+                    ? "Empezar partida"
+                    : "Hacen falta 2 equipos y 2 pantallas conectadas"}
+                </small>
+              </button>
+            </div>
+          </article>
         </section>
       )}
 
@@ -439,6 +575,7 @@ export function AppHost() {
         </section>
       )}
     </main>
+    </>
   );
 }
 

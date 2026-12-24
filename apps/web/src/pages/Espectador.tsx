@@ -3,6 +3,7 @@ import { hexColor, nombreAnimal, nombreColor, nombreSonido } from "../nombres";
 import { Animal } from "../Animal";
 import { Conectando } from "./Conectando";
 import { PantallaCompleta } from "../PantallaCompleta";
+import { Escena } from "../Escena";
 
 const ANIMALES_LOBBY = ["lobo", "oso", "rana", "gallo", "gato", "pato", "perro", "pollito"];
 
@@ -15,6 +16,8 @@ export function AppEspectador() {
   }
 
   return (
+    <>
+    <Escena />
     <main className="lienzo espectador">
       <header className="barra">
         <div>
@@ -105,5 +108,6 @@ export function AppEspectador() {
         </p>
       ) : null}
     </main>
+    </>
   );
 }
