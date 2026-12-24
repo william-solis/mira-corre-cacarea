@@ -1,0 +1,10 @@
+{
+  "name": "Mira, corre y cacarea",
+  "short_name": "Mira",
+  "display": "fullscreen",
+  "orientation": "any",
+  "start_url": "/",
+  "background_color": "#8fd4f2",
+  "theme_color": "#8fd4f2",
+  "lang": "es"
+}

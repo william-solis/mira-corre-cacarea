@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.log
+.vite
+.pnpm-store
+.impeccable
+playwright-report
+test-results
+coverage
+apps/web/certs

@@ -1,0 +1,15 @@
+{
+  "name": "mira-corre-cacarea",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @mira/server --filter @mira/web run /^dev/",
+    "build": "pnpm --filter @mira/protocol build && pnpm --filter @mira/engine build && pnpm --filter @mira/web build && pnpm --filter @mira/server build",
+    "start": "pnpm --filter @mira/server start",
+    "test": "pnpm --filter @mira/engine test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
